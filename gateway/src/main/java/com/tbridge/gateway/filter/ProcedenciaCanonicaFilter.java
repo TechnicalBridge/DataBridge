@@ -24,6 +24,8 @@ import reactor.core.publisher.Mono;
 final class ProcedenciaCanonicaFilter implements GlobalFilter, Ordered {
     static final String ORIGEN = ProcedenciaCanonicaFilter.class.getName() + ".origen";
     static final String DESCONOCIDO = "desconocido";
+    record Origen(String ip, String autoridad) {}
+
     private final Pattern nginx;
 
     ProcedenciaCanonicaFilter(@Value("${TRUSTED_PROXIES}") String peers, Environment env) {
@@ -53,15 +55,8 @@ final class ProcedenciaCanonicaFilter implements GlobalFilter, Ordered {
             exchange.getResponse().setStatusCode(HttpStatus.BAD_REQUEST);
             return exchange.getResponse().setComplete();
         }
-        exchange.getAttributes().put(ORIGEN, ip == null ? DESCONOCIDO : ip);
-        var limpio = request.mutate().headers(headers -> {
-            List.copyOf(headers.keySet()).stream().filter(ProcedenciaCanonicaFilter::reenviada)
-                    .forEach(headers::remove);
-            if (ip != null) headers.set("X-Forwarded-For", ip);
-            headers.set("X-Forwarded-Proto", proto);
-            headers.set("X-Forwarded-Host", host);
-        }).build();
-        return chain.filter(exchange.mutate().request(limpio).build());
+        exchange.getAttributes().put(ORIGEN, new Origen(ip, host));
+        return chain.filter(exchange);
     }
 
     private static boolean autoridadValida(String host) {
@@ -80,7 +75,7 @@ final class ProcedenciaCanonicaFilter implements GlobalFilter, Ordered {
         return values == null || values.size() != 1 ? null : values.getFirst();
     }
 
-    private static boolean reenviada(String name) {
+    static boolean reenviada(String name) {
         return name.equalsIgnoreCase("Forwarded") || name.equalsIgnoreCase("X-Real-IP")
                 || name.toLowerCase(Locale.ROOT).startsWith("x-forwarded-");
     }

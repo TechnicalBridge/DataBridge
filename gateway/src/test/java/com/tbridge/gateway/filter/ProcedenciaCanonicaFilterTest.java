@@ -15,6 +15,8 @@ class ProcedenciaCanonicaFilterTest {
                     .withProperty("spring.cloud.gateway.server.webflux.forwarded.enabled", "false")
                     .withProperty("spring.cloud.gateway.server.webflux.x-forwarded.enabled", "false"));
 
+    private final ProcedenciaCanonicaHeadersFilter cabeceras = new ProcedenciaCanonicaHeadersFilter();
+
     private MockServerWebExchange exchange(String peer, String... forHeaders) {
         var r = MockServerHttpRequest.get("/api/auth/perfil").remoteAddress(new InetSocketAddress(peer, 1234))
                 .header("Host", "portal.test:8443").header("X-Forwarded-Proto", "https")
@@ -32,7 +34,7 @@ class ProcedenciaCanonicaFilterTest {
     @Test void limiteYCIDRCompartenLiteralConElServicio() {
         filter.filter(exchange("127.0.0.1", "::ffff:192.0.2.5"), e -> {
             assertEquals("192.0.2.5", new ClienteReal("").de(e));
-            var h = e.getRequest().getHeaders();
+            var h = cabeceras.filter(e.getRequest().getHeaders(), e);
             assertEquals("192.0.2.5", h.getFirst("X-Forwarded-For"));
             assertEquals("https", h.getFirst("X-Forwarded-Proto"));
             assertEquals("portal.test:8443", h.getFirst("X-Forwarded-Host"));
@@ -47,7 +49,7 @@ class ProcedenciaCanonicaFilterTest {
                 {"192.0.2.1", "192.0.2.2"}, {"010.0.0.1"}, {"fe80::1%2"}}) {
             filter.filter(exchange("127.0.0.1", valores), e -> {
                 assertEquals("desconocido", new ClienteReal("").de(e));
-                assertNull(e.getRequest().getHeaders().getFirst("X-Forwarded-For"));
+                assertNull(cabeceras.filter(e.getRequest().getHeaders(), e).getFirst("X-Forwarded-For"));
                 return Mono.empty();
             }).block();
         }

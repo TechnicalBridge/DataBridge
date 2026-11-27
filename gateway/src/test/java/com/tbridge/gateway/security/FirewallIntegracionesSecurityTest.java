@@ -130,7 +130,8 @@ class FirewallIntegracionesSecurityTest {
     @Test
     void el_firewall_solo_mira_el_contrato_v1_y_no_las_consultas_previas() {
         for (String ruta : new String[]{"/api/debts/3", "/api/payments/webhooks/khipu", "/api/auth/refresh"}) {
-            http.get().uri(ruta)
+            var solicitud = ruta.equals("/api/debts/3") ? http.get() : http.post();
+            solicitud.uri(ruta)
                     .header("Authorization", "Bearer " + LLAVE)
                     .header("X-Forwarded-For", "198.51.100.22")
                     .exchange().expectStatus().isOk();

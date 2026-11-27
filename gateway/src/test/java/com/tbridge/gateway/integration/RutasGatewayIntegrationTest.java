@@ -91,8 +91,14 @@ class RutasGatewayIntegrationTest {
     @Test
     void cada_ruta_llega_a_su_servicio() {
         String[][] rutas = {
-                {"GET", "/api/auth/enlace", "ms-auth"},
+                {"POST", "/api/auth/enlace", "ms-auth"},
                 {"GET", "/api/me", "ms-auth"},
+                {"POST", "/api/auth/contacto/sesion", "ms-auth"},
+                {"PATCH", "/api/debts/mis-datos/telefono", "ms-debt"},
+                {"POST", "/api/debts/mis-datos/correo/verificacion", "ms-debt"},
+                {"POST", "/api/debts/mis-datos/correo/confirmacion", "ms-debt"},
+                {"POST", "/api/debts/mis-datos/correo/cancelacion", "ms-debt"},
+                {"POST", "/api/debts/publico/correo/deshacer", "ms-debt"},
                 {"GET", "/api/debts/3", "ms-debt"},
                 {"GET", "/api/analytics/resumen", "ms-debt"},
                 {"POST", "/api/claves/generar", "ms-debt"},
@@ -113,7 +119,7 @@ class RutasGatewayIntegrationTest {
             String servicio = caso[2];
 
             WebTestClient.RequestBodySpec pedido = http.method(HttpMethod.valueOf(metodo)).uri(ruta);
-            if ("POST".equals(metodo)) {
+            if ("POST".equals(metodo) || "PATCH".equals(metodo)) {
                 pedido.bodyValue("{}");
             }
             pedido.exchange()
@@ -161,10 +167,21 @@ class RutasGatewayIntegrationTest {
 
     @Test
     void lo_interno_no_tiene_puerta_publica() {
-        for (String ruta : new String[]{"/internal/uf", "/internal/claves", "/internal/codigos"}) {
+        for (String ruta : new String[]{"/internal/uf", "/internal/claves", "/internal/codigos", "/api/internal/contacto",
+                "/v3/api-docs/ms-auth/interno", "/v3/api-docs/ms-debt/interno",
+                "/actuator/env", "/api/debts/publico/reservado"}) {
             http.get().uri(ruta).exchange().expectStatus().isNotFound();
         }
         assertTrue(recibidos.isEmpty(), () -> "Algun servicio recibio una ruta interna: " + recibidos);
+    }
+
+    @Test
+    void los_metodos_no_admitidos_no_llegan_al_servicio() {
+        http.get().uri("/api/auth/enlace").exchange().expectStatus().isEqualTo(405);
+        http.get().uri("/api/debts/publico/correo/deshacer").exchange().expectStatus().isEqualTo(405);
+        http.post().uri("/api/debts/mis-datos/telefono").exchange().expectStatus().isEqualTo(405);
+        http.put().uri("/api/payments/public/webpay/retorno").exchange().expectStatus().isEqualTo(405);
+        assertTrue(recibidos.isEmpty());
     }
 
     @AfterAll

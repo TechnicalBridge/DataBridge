@@ -56,6 +56,18 @@ map "${PORTAL_TLS_INGRESS}" $portal_real_ip_header {
     on      "";
 }
 
+# Rechaza representaciones ambiguas antes de elegir location. La consulta
+# queda fuera del examen para mantener firmas y retornos de pago intactos.
+map $request_uri $ruta_ambigua {
+    default 0;
+    "~*^[^?]*(?:%2f|%5c|%25|%3b|%3f|%23|%[01][0-9a-f]|%7f)" 1;
+    "~^[^?]*//" 1;
+    "~^[^?]*[\x3b\x5c]" 1;
+    "~*^(?:[^?]*/)?(?:\.|%2e){1,2}(?:/|\?|$)" 1;
+}
+
+log_format portal_minimo '$request_method $status $request_time';
+
 server {
     #  Oculta la version tanto en respuestas normales como en errores de nginx.
     server_tokens off;
@@ -64,6 +76,8 @@ server {
     listen ${PORTAL_LISTEN};
     include /etc/nginx/databridge-server/*.conf;
     server_name _;
+    access_log /var/log/nginx/access.log portal_minimo;
+    if ($ruta_ambigua) { return 400; }
 
     #  La IP de quien visita. En local nginx es la puerta de entrada y la ve
     #  directo: PROXY_DE_ENTRADA no calza con nadie y esto no hace nada. En el
@@ -84,7 +98,12 @@ server {
     #  React maneja sus propias rutas. Si alguien recarga estando en
     #  /deudas, el servidor no tiene ese archivo: hay que devolverle el
     #  index y dejar que React decida, o vera un 404 en su propia aplicacion.
+    location ~* ^/(?:internal|api/internal|actuator|api/actuator|\.git|\.env)(?:/|$) {
+        return 404;
+    }
+
     location / {
+        if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
         try_files $uri $uri/ /index.html;
     }
 
@@ -93,7 +112,7 @@ server {
     #  CORS que resolver. Tambien la documentacion: la pagina de Swagger
     #  (/swagger-ui.html, que carga sus archivos de /webjars) y las
     #  especificaciones que junta el gateway (/v3/api-docs).
-    location ~ ^/(api/|v3/api-docs|swagger-ui|webjars/) {
+    location ~ ^/(?:api(?:/|$)|v3/api-docs(?:/|\.yaml$|$)|swagger-ui(?:/|\.html$|$)|webjars(?:/|$)) {
         proxy_pass http://gateway;
         #  Las dos lineas que hacen falta para que la conexion se reutilice:
         #  HTTP/1.1, y no pasarle al gateway el "Connection: close" que pueda
@@ -129,6 +148,7 @@ server {
     #  Los archivos con hash en el nombre no cambian nunca: se pueden guardar
     #  para siempre. El index si cambia, y por eso no se guarda.
     location /assets/ {
+        if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
         expires 1y;
         add_header Cache-Control "public, immutable";
         add_header X-Content-Type-Options "nosniff" always;

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * El registro de peticiones del gateway anota el metodo y la ruta, sin la
+ * El registro de peticiones del gateway anota el metodo y el identificador de ruta, sin la
  * consulta: ahi pueden viajar tokens o datos personales.
  *
  * <p>Se prueba contra el gateway levantado, no contra el filtro aislado, para
@@ -63,19 +63,20 @@ class RegistroDePeticionesIntegrationTest {
     }
 
     @Test
-    void anota_el_metodo_y_la_ruta_de_la_peticion(CapturedOutput salida) {
+    void anota_solo_el_metodo_y_la_ruta_configurada(CapturedOutput salida) {
         http.get().uri("/api/debts/3").exchange().expectStatus().isOk();
 
-        assertTrue(salida.getOut().contains("GET /api/debts/3"),
+        assertTrue(salida.getOut().contains("GET route=ms-debt"),
                 () -> "Falto el registro de la peticion. Salida: " + salida.getOut());
     }
 
     @Test
-    void no_anota_los_parametros_de_la_consulta(CapturedOutput salida) {
+    void no_anota_path_ni_parametros_de_la_consulta(CapturedOutput salida) {
         http.get().uri("/api/debts/3?token=secreto-que-no-debe-quedar")
                 .exchange().expectStatus().isOk();
 
-        assertTrue(salida.getOut().contains("GET /api/debts/3"));
+        assertTrue(salida.getOut().contains("GET route=ms-debt"));
+        assertFalse(salida.getOut().contains("/api/debts/3"));
         assertFalse(salida.getOut().contains("secreto-que-no-debe-quedar"),
                 () -> "El registro filtro un parametro de la consulta. Salida: " + salida.getOut());
     }

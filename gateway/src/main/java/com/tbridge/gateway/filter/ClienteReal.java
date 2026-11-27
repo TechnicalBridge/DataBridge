@@ -36,8 +36,9 @@ final class ClienteReal {
     }
 
     String de(ServerWebExchange exchange) {
-        String ip = exchange.getAttribute(ProcedenciaCanonicaFilter.ORIGEN);
-        return ip != null ? ip : de(exchange.getRequest());
+        ProcedenciaCanonicaFilter.Origen origen = exchange.getAttribute(ProcedenciaCanonicaFilter.ORIGEN);
+        if (origen == null) return de(exchange.getRequest());
+        return origen.ip() == null ? ProcedenciaCanonicaFilter.DESCONOCIDO : origen.ip();
     }
 
     String de(ServerHttpRequest peticion) {

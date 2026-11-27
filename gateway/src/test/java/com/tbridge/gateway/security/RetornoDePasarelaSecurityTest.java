@@ -97,13 +97,13 @@ class RetornoDePasarelaSecurityTest {
     }
 
     @Test
-    void el_origen_solo_se_quita_en_la_ruta_exacta_de_la_vuelta() {
+    void una_ruta_no_registrada_bajo_la_vuelta_se_rechaza_antes_del_servicio() {
         http.post().uri(RUTA_VUELTA + "/otra")
                 .header(HttpHeaders.ORIGIN, ORIGEN_TRANSBANK)
                 .exchange()
-                .expectStatus().isForbidden();
+                .expectStatus().isNotFound();
 
-        assertTrue(origenes.isEmpty(), () -> "Se quito el Origin en una ruta que no era la vuelta: " + origenes);
+        assertTrue(origenes.isEmpty());
     }
 
     @AfterAll
