@@ -91,7 +91,7 @@ class FirewallIntegracionesSecurityTest {
 
     @Test
     void una_llave_configurada_desde_afuera_del_rango_recibe_403() {
-        http.get().uri("/api/v1/carteras")
+        http.post().uri("/api/v1/carteras")
                 .header("Authorization", "Bearer " + LLAVE)
                 .header("X-Forwarded-For", "198.51.100.20")
                 .exchange()
@@ -105,7 +105,7 @@ class FirewallIntegracionesSecurityTest {
     @Test
     void la_misma_llave_desde_el_rango_permitido_pasa() {
         for (String ip : new String[]{"192.0.2.20", "2001:db8::20"}) {
-            http.get().uri("/api/v1/carteras")
+            http.post().uri("/api/v1/carteras")
                     .header("Authorization", "Bearer " + LLAVE)
                     .header("X-Forwarded-For", ip)
                     .exchange()
@@ -117,12 +117,12 @@ class FirewallIntegracionesSecurityTest {
 
     @Test
     void otra_llave_o_sin_llave_no_queda_atrapada_por_el_firewall() {
-        http.get().uri("/api/v1/carteras")
+        http.post().uri("/api/v1/carteras")
                 .header("Authorization", "Bearer otra-llave")
                 .header("X-Forwarded-For", "198.51.100.21")
                 .exchange().expectStatus().isOk();
 
-        http.get().uri("/api/v1/carteras")
+        http.post().uri("/api/v1/carteras")
                 .header("X-Forwarded-For", "198.51.100.21")
                 .exchange().expectStatus().isOk();
     }

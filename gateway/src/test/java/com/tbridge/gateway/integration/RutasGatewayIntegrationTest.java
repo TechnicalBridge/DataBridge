@@ -100,9 +100,9 @@ class RutasGatewayIntegrationTest {
                 {"POST", "/api/debts/mis-datos/correo/cancelacion", "ms-debt"},
                 {"POST", "/api/debts/publico/correo/deshacer", "ms-debt"},
                 {"GET", "/api/debts/3", "ms-debt"},
-                {"GET", "/api/analytics/resumen", "ms-debt"},
-                {"POST", "/api/claves/generar", "ms-debt"},
-                {"GET", "/api/v1/carteras", "ms-debt"},
+                {"GET", "/api/analytics/summary", "ms-debt"},
+                {"POST", "/api/claves", "ms-debt"},
+                {"POST", "/api/v1/carteras", "ms-debt"},
                 {"POST", "/api/payments/checkout", "ms-payments"},
                 {"POST", "/api/ai/chat", "ms-ai"},
                 {"GET", "/api/admin/auth/estado", "ms-auth"},
@@ -181,6 +181,12 @@ class RutasGatewayIntegrationTest {
         http.get().uri("/api/debts/publico/correo/deshacer").exchange().expectStatus().isEqualTo(405);
         http.post().uri("/api/debts/mis-datos/telefono").exchange().expectStatus().isEqualTo(405);
         http.put().uri("/api/payments/public/webpay/retorno").exchange().expectStatus().isEqualTo(405);
+        http.get().uri("/api/v1/carteras").exchange().expectStatus().isEqualTo(405)
+                .expectHeader().value("Allow", valor -> assertEquals(java.util.Set.of("POST", "OPTIONS"),
+                        java.util.Set.of(valor.split("\\s*,\\s*"))));
+        http.post().uri("/api/debts/3").exchange().expectStatus().isEqualTo(405);
+        http.get().uri("/api/payments/checkout").exchange().expectStatus().isEqualTo(405);
+        http.get().uri("/api/debts/operacion-no-registrada").exchange().expectStatus().isNotFound();
         assertTrue(recibidos.isEmpty());
     }
 

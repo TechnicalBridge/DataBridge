@@ -47,7 +47,7 @@ class PoliticaRutasFilterTest {
 
     @Test
     void admiteUtf8ValidoYNoAnalizaLaConsultaFirmada() {
-        assertTrue(probar(true, HttpMethod.GET, "/api/debts/campa%C3%B1a-a").avanza());
+        assertTrue(probar(true, HttpMethod.POST, "/api/debts/campanas/campa%C3%B1a-a/estado").avanza());
         assertTrue(probar(true, HttpMethod.GET, "/api/payments/public/webpay/retorno?fixture=%2F%25").avanza());
     }
 
@@ -57,7 +57,7 @@ class PoliticaRutasFilterTest {
         assertFalse(result.avanza());
         assertEquals(HttpStatus.METHOD_NOT_ALLOWED, result.exchange().getResponse().getStatusCode());
         assertEquals(java.util.Set.of(HttpMethod.POST, HttpMethod.OPTIONS), result.exchange().getResponse().getHeaders().getAllow());
-        assertTrue(probar(true, HttpMethod.OPTIONS, "/api/debts/publico/correo/deshacer").avanza());
+        assertEquals(HttpStatus.OK, probar(true, HttpMethod.OPTIONS, "/api/debts/publico/correo/deshacer").exchange().getResponse().getStatusCode());
         assertTrue(probar(true, HttpMethod.PATCH, "/api/debts/mis-datos/telefono").avanza());
         assertTrue(probar(false, HttpMethod.GET, "/actuator/health").avanza());
     }
