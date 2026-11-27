@@ -30,6 +30,8 @@ COPY --from=construccion /obra/dist /usr/share/nginx/html
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 ENV GATEWAY_HOST=gateway \
     GATEWAY_PORT=8082 \
+    PORTAL_LISTEN=8080 \
+    PORTAL_TLS_INGRESS=off \
     PROXY_DE_ENTRADA=127.0.0.1 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 

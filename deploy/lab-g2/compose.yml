@@ -1,0 +1,190 @@
+# Combinar únicamente con docker-compose.yml usando --profile app.
+# Redes con dos miembros. La IP fijada identifica al peer por conexión.
+x-canonical: &canonical
+  CANONICAL_PROXY_ENABLED: "true"
+  SERVER_FORWARD_HEADERS_STRATEGY: none
+
+services:
+  caddy:
+    image: caddy:2.11.6-alpine
+    profiles: [app]
+    ports:
+      - "127.0.0.1:${G2_TLS_PORT:-18443}:8443"
+      - "127.0.0.1:${G2_TLS_PORT:-18443}:8443/udp"
+    depends_on:
+      portal: { condition: service_healthy }
+    volumes:
+      - ./deploy/lab-g2/Caddyfile:/etc/caddy/Caddyfile:ro
+      - g2_caddy_data:/data
+      - g2_caddy_config:/config
+    networks:
+      ingress: { ipv4_address: 172.29.240.2 }
+
+  portal:
+    image: ${COMPOSE_PROJECT_NAME}/portal:g2-local
+    pull_policy: never
+    ports: !reset []
+    environment:
+      PROXY_DE_ENTRADA: 172.29.240.2
+      PORTAL_LISTEN: 172.29.240.3:8080
+      PORTAL_TLS_INGRESS: "on"
+    volumes:
+      - ./deploy/lab-g2/nginx-ingress.conf:/etc/nginx/databridge-server/ingress.conf:ro
+      - ./deploy/lab-g2/nginx-health.conf:/etc/nginx/conf.d/lab-health.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8081/"]
+    networks:
+      ingress: { ipv4_address: 172.29.240.3 }
+      front: { ipv4_address: 172.29.240.10 }
+
+  gateway:
+    image: ${COMPOSE_PROJECT_NAME}/gateway:g2-local
+    pull_policy: never
+    environment:
+      <<: *canonical
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_FORWARDED_ENABLED: "false"
+      SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_X_FORWARDED_ENABLED: "false"
+      TRUSTED_PROXIES: '172\.29\.240\.10'
+      CORS_ORIGINS: https://localhost:${G2_TLS_PORT:-18443}
+    networks:
+      front: {}
+      gateway_auth: { ipv4_address: 172.29.240.18 }
+      gateway_debt: { ipv4_address: 172.29.240.26 }
+      gateway_payments: {}
+      gateway_ai: {}
+
+  ms-auth:
+    image: ${COMPOSE_PROJECT_NAME}/ms-auth:g2-local
+    pull_policy: never
+    environment:
+      <<: *canonical
+      AUTH_TRUSTED_PROXIES: '172\.29\.240\.18'
+      PUBLIC_URL: https://localhost:${G2_TLS_PORT:-18443}
+    volumes: !override
+      - type: bind
+        source: ${G2_JWT_DIRECTORY:?Falta el directorio exclusivo de llaves sinteticas}
+        target: /run/secrets/jwt
+        read_only: true
+        bind: { create_host_path: false }
+    networks:
+      gateway_auth: {}
+      auth_db: {}
+      auth_debt: {}
+      auth_payments: {}
+      auth_ai: {}
+      auth_mail: {}
+
+  ms-debt:
+    image: ${COMPOSE_PROJECT_NAME}/ms-debt:g2-local
+    pull_policy: never
+    environment:
+      <<: *canonical
+      CONTACT_TRUSTED_PROXIES: '172\.29\.240\.26'
+    networks:
+      gateway_debt: {}
+      debt_db: {}
+      auth_debt: {}
+      debt_payments: {}
+      debt_ai: {}
+      debt_events: {}
+
+  ms-payments:
+    image: ${COMPOSE_PROJECT_NAME}/ms-payments:g2-local
+    pull_policy: never
+    networks:
+      gateway_payments: {}
+      payments_db: {}
+      auth_payments: {}
+      debt_payments: {}
+      payment_events: {}
+
+  ms-ai:
+    image: ${COMPOSE_PROJECT_NAME}/ms-ai:g2-local
+    pull_policy: never
+    networks:
+      gateway_ai: {}
+      auth_ai: {}
+      debt_ai: {}
+
+  db-auth:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      auth_db: {}
+
+  db-debt:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      debt_db: {}
+
+  db-payments:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      payments_db: {}
+
+  mailpit:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      auth_mail: {}
+
+  rabbitmq:
+    container_name: !reset null
+    ports: !reset []
+    networks:
+      debt_events: {}
+      payment_events: {}
+
+networks:
+  ingress:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.240.0/29
+  front:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.240.8/29
+  gateway_auth:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.240.16/29
+  gateway_debt:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.240.24/29
+  gateway_payments:
+    internal: true
+  gateway_ai:
+    internal: true
+  auth_db:
+    internal: true
+  auth_debt:
+    internal: true
+  auth_payments:
+    internal: true
+  auth_ai:
+    internal: true
+  auth_mail:
+    internal: true
+  debt_db:
+    internal: true
+  debt_payments:
+    internal: true
+  debt_ai:
+    internal: true
+  debt_events:
+    internal: true
+  payments_db:
+    internal: true
+  payment_events:
+    internal: true
+
+volumes:
+  g2_caddy_data: {}
+  g2_caddy_config: {}

@@ -1,0 +1,33 @@
+# Laboratorio del Incremento I
+
+El overlay local usa la base `docker-compose.yml` y `deploy/lab-g2/compose.yml`, perfil `app`. No se combina con el overlay de producción. El candidato de Aplicación debe aportar el contrato activado con `CANONICAL_PROXY_ENABLED` en Gateway, Auth y Debt. Los perfiles de carga y los proveedores reales quedan fuera de esta topología.
+
+| Tramo | Peer del receptor | Política |
+|---|---|---|
+| Cliente → Caddy | socket TLS | Único ingreso en loopback, TCP/UDP 18443 hacia 8443. Host localhost. CA interna propia, sin ACME público. |
+| Caddy → portal | 172.29.240.2 | El listener en 172.29.240.3:8080 admite ese peer. El healthcheck usa otro listener en loopback. |
+| Portal → Gateway | 172.29.240.10 | X-Forwarded-For con un literal y esquema HTTPS. Se eliminan Forwarded y X-Real-IP. |
+| Gateway → Auth | 172.29.240.18 | Auth sólo acepta origen del peer de este tramo. |
+| Gateway → Debt | 172.29.240.26 | Debt usa la misma procedencia para ContactoOrigen. |
+
+Cada base comparte una red interna sólo con su aplicación. RabbitMQ usa redes distintas para Debt y Payments. Las llamadas entre servicios, JWKS y Mailpit disponen de redes dedicadas por pareja. La conectividad de una red Docker es bidireccional y la pertenencia no acredita identidad de aplicación. Se conservan las claves internas, JWT, roles y autorización por recurso.
+
+## Validación y liberación
+
+Usar un nombre de proyecto nuevo y un archivo de entorno efímero explícito, generado fuera del repositorio. Exigir llaves JWT sintéticas en un directorio nuevo referenciado por G2_JWT_DIRECTORY. Usar caché de imágenes y tags de aplicación exclusivos del proyecto. Verificar que el nombre no tiene redes, volúmenes ni contenedores preexistentes, que las cuatro subredes /29 dentro de 172.29.240.0/27 no se solapan con el host, VPN o daemon y que el puerto de loopback está disponible. Los rangos son una asignación exclusiva del laboratorio. Un solapamiento obliga a remapear conjuntamente las subredes, peers, listeners y expresiones antes de arrancar. No activar perfiles adicionales. No confiar globalmente en la CA del laboratorio.
+
+Comprobar recursos antes del arranque. En el mismo candidato de conciliación verificar la sintaxis efectiva de Caddy/Nginx, origen y esquema en cada servicio, pérdida de cabeceras externas, aislamiento del listener, acceso autorizado a cada base/cola y denegación entre segmentos ajenos. Repetir después de recrear cada proxy y comprobar los tres protocolos soportados por el cliente de prueba. Registrar sólo resultado, identificador sintético y metadatos técnicos. Retirar exclusivamente los recursos inventariados bajo el nombre único de este ensayo. La configuración declarada no demuestra filtrado efectivo de host ni recurso Azure.
+
+La publicación loopback sobre una red interna depende del backend y la versión de Docker Desktop. Verificar que 18443 sea alcanzable sólo en loopback. Desktop o NAT puede presentar una única IP de transporte en Caddy para varios clientes. La coincidencia del origen entre componentes demostraría continuidad de ese peer, pero no atribución individual a dispositivos externos. RutasConfig reenvía a servicios y no requiere iniciar una conexión desde Gateway al listener del portal. Las respuestas HTTP vuelven por la conexión ya iniciada por Nginx.
+
+## Referencia stateful para validación futura
+
+| Flujo | Decisión de referencia | Evidencia requerida |
+|---|---|---|
+| Tráfico de retorno de conexiones permitidas | Admitir estado establecido/relacionado | Respuesta HTTP/TLS y callbacks de mocks |
+| Ingreso nuevo al host de laboratorio | Sólo loopback al puerto de Caddy | Publicación y alcance efectivo desde espacio de red ajeno |
+| Acceso a base y broker | Sólo tramo de aplicación hacia su dependencia y retorno asociado | Salud y operaciones sintéticas en segmento propio, aislamiento de otros |
+| Tráfico inválido y nuevas conexiones sin regla | Descartar según el backend inspeccionado | Métricas sanitizadas de decisión y preservación de healthchecks |
+| Egress | Sólo redes internas y proveedores simulados | Backend efectivo y conectividad de mocks sin salida externa |
+
+La referencia no instala reglas en el host. Verificar backend Docker, tratamiento de FORWARD, IPv4/IPv6 y conservación del acceso administrativo antes de cualquier aplicación futura autorizada.
