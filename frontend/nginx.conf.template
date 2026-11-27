@@ -41,12 +41,28 @@ map $request_uri $portal_csp {
     ~^/(api(?:/|$)|v3/api-docs|swagger-ui|webjars/) "";
 }
 
+# Sólo el listener dedicado al terminador TLS usa «on». En los demás
+# entornos se conserva el esquema del transporte inmediato.
+map "${PORTAL_TLS_INGRESS}" $portal_public_scheme {
+    default $scheme;
+    on      https;
+}
+
+
+# En el tramo canónico sólo se transporta X-Forwarded-For. Los consumidores
+# del modo anterior siguen recibiendo también la IP que calculó nginx.
+map "${PORTAL_TLS_INGRESS}" $portal_real_ip_header {
+    default $remote_addr;
+    on      "";
+}
+
 server {
     #  Oculta la version tanto en respuestas normales como en errores de nginx.
     server_tokens off;
     #  8080 y no 80: nginx corre sin privilegios, y los puertos bajo el 1024
     #  solo los puede tomar root.
-    listen 8080;
+    listen ${PORTAL_LISTEN};
+    include /etc/nginx/databridge-server/*.conf;
     server_name _;
 
     #  La IP de quien visita. En local nginx es la puerta de entrada y la ve
@@ -95,7 +111,11 @@ server {
         #  entrara como 127.0.0.1:8080, o cambiara el puerto, no podia ni
         #  iniciar sesion.
         proxy_set_header Host              $http_host;
-        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Host  $http_host;
+        proxy_set_header X-Real-IP         $portal_real_ip_header;
         #  $remote_addr y NO $proxy_add_x_forwarded_for: este nginx es la
         #  puerta de entrada, asi que lo que traiga el navegador en esa
         #  cabecera lo escribio el propio cliente y no vale nada. La variante
@@ -103,7 +123,7 @@ server {
         #  el primer valor, y un atacante que mandara uno distinto en cada
         #  intento conseguia un cupo nuevo del limitador cada vez.
         proxy_set_header X-Forwarded-For   $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $portal_public_scheme;
     }
 
     #  Los archivos con hash en el nombre no cambian nunca: se pueden guardar
