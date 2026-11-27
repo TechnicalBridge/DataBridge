@@ -53,7 +53,7 @@ public class IntegrationFirewallFilter implements GlobalFilter, Ordered {
         if (authorization == null || !authorization.startsWith("Bearer ")) return chain.filter(exchange);
         List<IpSubnetFilterRule> allowed = rules.get(hash(authorization.substring(7).trim()));
         if (allowed == null) return chain.filter(exchange);
-        String ip = clients.de(request);
+        String ip = clients.de(exchange);
         boolean permitted = (NetUtil.isValidIpV4Address(ip) || NetUtil.isValidIpV6Address(ip))
                 && allowed.stream().anyMatch(rule -> rule.matches(new InetSocketAddress(ip, 0)));
         if (permitted) return chain.filter(exchange);

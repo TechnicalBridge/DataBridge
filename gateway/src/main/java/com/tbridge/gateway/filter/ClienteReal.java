@@ -1,6 +1,7 @@
 package com.tbridge.gateway.filter;
 
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.web.server.ServerWebExchange;
 
 import java.util.regex.Pattern;
 
@@ -32,6 +33,11 @@ final class ClienteReal {
 
     ClienteReal(String patronDeConfiables) {
         this.confiables = Pattern.compile(patronDeConfiables);
+    }
+
+    String de(ServerWebExchange exchange) {
+        String ip = exchange.getAttribute(ProcedenciaCanonicaFilter.ORIGEN);
+        return ip != null ? ip : de(exchange.getRequest());
     }
 
     String de(ServerHttpRequest peticion) {

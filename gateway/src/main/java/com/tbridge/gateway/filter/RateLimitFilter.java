@@ -61,7 +61,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
         //  porque cada recarga renueva la sesion. Van al cupo general.
         boolean authPath = path.startsWith("/api/auth/")
                 && !path.equals("/api/auth/refresh") && !path.equals("/api/auth/logout");
-        String ip = clientes.de(request);
+        String ip = clientes.de(exchange);
         String key = (authPath ? "auth:" : "api:") + ip;
         Bucket bucket = buckets.get(key, k -> authPath ? authBucket() : globalBucket());
         if (bucket.tryConsume(1)) {
