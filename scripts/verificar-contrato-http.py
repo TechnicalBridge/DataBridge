@@ -5,6 +5,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = {"LECTURA": {"GET"}, "ESCRITURA": {"POST"}, "LECTURA_Y_POST": {"GET", "POST"}}
+# Plantillas MVC de las tres expresiones públicas. PoliticaRutasFilterTest prueba su ejecución.
 CALLBACKS = {
     ("GET", "/api/payments/public/{id}"),
     ("GET", "/api/payments/public/{id}/webpay"),

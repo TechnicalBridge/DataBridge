@@ -73,6 +73,26 @@ class PoliticaRutasFilterTest {
     }
 
     @Test
+    void losPatronesPublicosConservanSoloSusOperaciones() {
+        for (String path : List.of("/api/payments/public/1", "/api/payments/public/1/webpay")) {
+            assertTrue(probar(true, HttpMethod.GET, path).avanza());
+            assertTrue(probar(true, HttpMethod.HEAD, path).avanza());
+            assertEquals(HttpStatus.METHOD_NOT_ALLOWED, probar(true, HttpMethod.POST, path)
+                    .exchange().getResponse().getStatusCode());
+        }
+        for (String path : List.of("/api/payments/public/1/confirm",
+                "/api/payments/public/1/verificar", "/api/payments/public/1/cancelar",
+                "/api/payments/webhooks/khipu", "/api/payments/webhooks/mercadopago",
+                "/api/payments/webhooks/webpay")) {
+            assertTrue(probar(true, HttpMethod.POST, path).avanza());
+            assertEquals(HttpStatus.METHOD_NOT_ALLOWED, probar(true, HttpMethod.GET, path)
+                    .exchange().getResponse().getStatusCode());
+        }
+        assertEquals(HttpStatus.NOT_FOUND, probar(true, HttpMethod.POST, "/api/payments/webhooks/otro")
+                .exchange().getResponse().getStatusCode());
+    }
+
+    @Test
     void swaggerDesactivadoTampocoExponeDocumentacionDeServicios() {
         for (String docs : List.of("/swagger-ui/index.html", "/v3/api-docs/ms-debt/integracion",
                 "/v3/api-docs/swagger-config", "/webjars/swagger-ui/swagger-ui.css")) {
