@@ -66,6 +66,12 @@ map $request_uri $ruta_ambigua {
     "~*^(?:[^?]*/)?(?:\.|%2e){1,2}(?:/|\?|$)" 1;
 }
 
+# Allow para 405 generados aquí. Las respuestas de Gateway conservan su Allow.
+map "$status:$upstream_status" $portal_allow {
+    default "";
+    "405:" "GET, HEAD";
+}
+
 log_format portal_minimo '$request_method $status $request_time';
 
 server {
@@ -101,6 +107,8 @@ server {
     location ~* ^/(?:internal|api/internal|actuator|api/actuator|\.git|\.env)(?:/|$) {
         return 404;
     }
+
+    location = /.well-known/jwks.json { return 404; }
 
     location / {
         if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
@@ -151,6 +159,7 @@ server {
         if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
         expires 1y;
         add_header Cache-Control "public, immutable";
+        add_header Allow $portal_allow always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "no-referrer" always;
@@ -160,6 +169,8 @@ server {
     gzip              on;
     gzip_types        text/css application/javascript application/json image/svg+xml;
     gzip_min_length   1024;
+
+    add_header Allow $portal_allow always;
 
     #  Cabeceras que no cuestan nada y cierran ataques conocidos.
     add_header X-Content-Type-Options "nosniff"        always;
