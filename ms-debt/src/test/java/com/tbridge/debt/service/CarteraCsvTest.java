@@ -58,6 +58,23 @@ class CarteraCsvTest {
     }
 
     @Test
+    void mantieneLasCeldasMultilineaYRechazaComillasSinCerrar() {
+        assertEquals(java.util.List.of("línea 1\nlínea 2", "final"),
+                CarteraCsv.filas("\"línea 1\nlínea 2\";final\r\n").getFirst());
+        var error = assertThrows(CarteraInvalida.class, () -> CarteraCsv.filas("cabecera\n\"sin cerrar"));
+        assertEquals("csv_invalido", error.getCodigo());
+        assertTrue(error.getMessage().contains("sin cerrar"));
+    }
+
+    @Test
+    void cuentaSoloFilasLogicasNoVaciasYAplicaElLimiteIncluyendoEof() {
+        String csv = "cabecera\n" + "\"línea 1\nlínea 2\"\n\n".repeat(CarteraCsv.MAX_FILAS);
+        assertEquals(CarteraCsv.MAX_FILAS + 1, CarteraCsv.filas(csv).size());
+        var error = assertThrows(CarteraInvalida.class, () -> CarteraCsv.filas(csv + "una más"));
+        assertTrue(error.getMessage().contains("50000"));
+    }
+
+    @Test
     void unaDeudaConFilasQueNoCoincidenDiceCualFila() {
         String csv = String.join(";", CarteraCsv.COLUMNAS) + "\n"
                 + "CTR-1;registrar;;16482337-7;persona;Felipe;;;CLP;Arriendo;;Julio;;520000;2026-07-05\n"

@@ -64,10 +64,6 @@ public final class CarteraCsv {
             throw invalido("El archivo esta vacio");
         }
         Map<String, Integer> indice = encabezado(filas.get(0));
-        if (filas.size() - 1 > MAX_FILAS) {
-            throw invalido("El archivo tiene mas de " + MAX_FILAS + " filas: dividelo en varios lotes");
-        }
-
         Map<String, ObjectNode> deudas = new LinkedHashMap<>();
         Map<String, Integer> primeraFila = new LinkedHashMap<>();
         Map<String, List<String>> columnasDe = new LinkedHashMap<>();
@@ -266,21 +262,28 @@ public final class CarteraCsv {
                 }
                 fila.add(celda.toString());
                 celda.setLength(0);
-                if (!(fila.size() == 1 && fila.get(0).isBlank())) {
-                    filas.add(fila);
-                }
+                agregarFila(filas, fila);
                 fila = new ArrayList<>();
             } else {
                 celda.append(c);
             }
         }
+        if (entreComillas) {
+            throw invalido("El archivo termina con una celda entre comillas sin cerrar");
+        }
         if (celda.length() > 0 || !fila.isEmpty()) {
             fila.add(celda.toString());
-            if (!(fila.size() == 1 && fila.get(0).isBlank())) {
-                filas.add(fila);
-            }
+            agregarFila(filas, fila);
         }
         return filas;
+    }
+
+    private static void agregarFila(List<List<String>> filas, List<String> fila) {
+        if (fila.size() == 1 && fila.get(0).isBlank()) return;
+        if (filas.size() == MAX_FILAS + 1) {
+            throw invalido("El archivo tiene mas de " + MAX_FILAS + " filas: dividelo en varios lotes");
+        }
+        filas.add(fila);
     }
 
     /** La celda de esa columna. Una columna opcional que la planilla no trae, vacia. */
