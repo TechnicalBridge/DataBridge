@@ -58,7 +58,7 @@ final class PoliticaRutasFilter implements WebFilter {
             Map.entry("/api/payments/public/webpay/retorno", LECTURA_Y_POST),
             Map.entry("/api/payments/public/mercadopago/retorno", LECTURA_Y_POST),
             Map.entry("/api/payments/public/mercadopago/aviso", LECTURA_Y_POST),
-            Map.entry("/api/ai/chat", ESCRITURA), Map.entry("/api/ai/salud", LECTURA));
+            Map.entry("/api/ai/chat", ESCRITURA), Map.entry("/api/ai/salud", Set.of(HttpMethod.GET)));
 
     private static final Map<PathPattern, Set<HttpMethod>> OPERACIONES_PRIVADAS = operacionesPrivadas();
 

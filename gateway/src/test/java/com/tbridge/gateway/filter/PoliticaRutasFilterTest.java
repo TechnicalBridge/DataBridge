@@ -63,6 +63,16 @@ class PoliticaRutasFilterTest {
     }
 
     @Test
+    void laSaludAiRespetaElMetodoPublicadoPorElServicio() {
+        assertTrue(probar(true, HttpMethod.GET, "/api/ai/salud").avanza());
+        var head = probar(true, HttpMethod.HEAD, "/api/ai/salud");
+        assertEquals(HttpStatus.METHOD_NOT_ALLOWED, head.exchange().getResponse().getStatusCode());
+        assertEquals(java.util.Set.of(HttpMethod.GET, HttpMethod.OPTIONS),
+                head.exchange().getResponse().getHeaders().getAllow());
+        assertFalse(head.avanza());
+    }
+
+    @Test
     void swaggerDesactivadoTampocoExponeDocumentacionDeServicios() {
         for (String docs : List.of("/swagger-ui/index.html", "/v3/api-docs/ms-debt/integracion",
                 "/v3/api-docs/swagger-config", "/webjars/swagger-ui/swagger-ui.css")) {
