@@ -41,13 +41,49 @@ map $request_uri $portal_csp {
     ~^/(api(?:/|$)|v3/api-docs|swagger-ui|webjars/) "";
 }
 
+# Sólo el listener dedicado al terminador TLS usa «on». En los demás
+# entornos se conserva el esquema del transporte inmediato.
+map "${PORTAL_TLS_INGRESS}" $portal_public_scheme {
+    default $scheme;
+    on      https;
+}
+
+
+# En el tramo canónico sólo se transporta X-Forwarded-For. Los consumidores
+# del modo anterior siguen recibiendo también la IP que calculó nginx.
+map "${PORTAL_TLS_INGRESS}" $portal_real_ip_header {
+    default $remote_addr;
+    on      "";
+}
+
+# Rechaza representaciones ambiguas antes de elegir location. La consulta
+# queda fuera del examen para mantener firmas y retornos de pago intactos.
+map $request_uri $ruta_ambigua {
+    default 0;
+    "~*^[^?]*(?:%2f|%5c|%25|%3b|%3f|%23|%[01][0-9a-f]|%7f)" 1;
+    "~^[^?]*//" 1;
+    "~^[^?]*[\x3b\x5c]" 1;
+    "~*^(?:[^?]*/)?(?:\.|%2e){1,2}(?:/|\?|$)" 1;
+}
+
+# Allow para 405 generados aquí. Las respuestas de Gateway conservan su Allow.
+map "$status:$upstream_status" $portal_allow {
+    default "";
+    "405:" "GET, HEAD";
+}
+
+log_format portal_minimo '$request_method $status $request_time';
+
 server {
     #  Oculta la version tanto en respuestas normales como en errores de nginx.
     server_tokens off;
     #  8080 y no 80: nginx corre sin privilegios, y los puertos bajo el 1024
     #  solo los puede tomar root.
-    listen 8080;
+    listen ${PORTAL_LISTEN};
+    include /etc/nginx/databridge-server/*.conf;
     server_name _;
+    access_log /var/log/nginx/access.log portal_minimo;
+    if ($ruta_ambigua) { return 400; }
 
     #  La IP de quien visita. En local nginx es la puerta de entrada y la ve
     #  directo: PROXY_DE_ENTRADA no calza con nadie y esto no hace nada. En el
@@ -68,7 +104,14 @@ server {
     #  React maneja sus propias rutas. Si alguien recarga estando en
     #  /deudas, el servidor no tiene ese archivo: hay que devolverle el
     #  index y dejar que React decida, o vera un 404 en su propia aplicacion.
+    location ~* ^/(?:internal|api/internal|actuator|api/actuator|\.git|\.env)(?:/|$) {
+        return 404;
+    }
+
+    location = /.well-known/jwks.json { return 404; }
+
     location / {
+        if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
         try_files $uri $uri/ /index.html;
     }
 
@@ -77,7 +120,8 @@ server {
     #  CORS que resolver. Tambien la documentacion: la pagina de Swagger
     #  (/swagger-ui.html, que carga sus archivos de /webjars) y las
     #  especificaciones que junta el gateway (/v3/api-docs).
-    location ~ ^/(api/|v3/api-docs|swagger-ui|webjars/) {
+    location ~ ^/(?:api(?:/|$)|v3/api-docs(?:/|\.yaml$|$)|swagger-ui(?:/|\.html$|$)|webjars(?:/|$)) {
+        include /etc/nginx/databridge-api/*.conf;
         proxy_pass http://gateway;
         #  Las dos lineas que hacen falta para que la conexion se reutilice:
         #  HTTP/1.1, y no pasarle al gateway el "Connection: close" que pueda
@@ -95,7 +139,11 @@ server {
         #  entrara como 127.0.0.1:8080, o cambiara el puerto, no podia ni
         #  iniciar sesion.
         proxy_set_header Host              $http_host;
-        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Host  $http_host;
+        proxy_set_header X-Real-IP         $portal_real_ip_header;
         #  $remote_addr y NO $proxy_add_x_forwarded_for: este nginx es la
         #  puerta de entrada, asi que lo que traiga el navegador en esa
         #  cabecera lo escribio el propio cliente y no vale nada. La variante
@@ -103,14 +151,16 @@ server {
         #  el primer valor, y un atacante que mandara uno distinto en cada
         #  intento conseguia un cupo nuevo del limitador cada vez.
         proxy_set_header X-Forwarded-For   $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $portal_public_scheme;
     }
 
     #  Los archivos con hash en el nombre no cambian nunca: se pueden guardar
     #  para siempre. El index si cambia, y por eso no se guarda.
     location /assets/ {
+        if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
         expires 1y;
         add_header Cache-Control "public, immutable";
+        add_header Allow $portal_allow always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "no-referrer" always;
@@ -120,6 +170,8 @@ server {
     gzip              on;
     gzip_types        text/css application/javascript application/json image/svg+xml;
     gzip_min_length   1024;
+
+    add_header Allow $portal_allow always;
 
     #  Cabeceras que no cuestan nada y cierran ataques conocidos.
     add_header X-Content-Type-Options "nosniff"        always;

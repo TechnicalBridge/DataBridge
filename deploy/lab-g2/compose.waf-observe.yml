@@ -1,0 +1,8 @@
+# Observación opcional mediante el módulo oficial Coraza para Caddy.
+services:
+  caddy:
+    image: ${G2_WAF_CADDY_IMAGE:?Falta la imagen local de Caddy con Coraza}
+    pull_policy: never
+    volumes:
+      - ./deploy/lab-g2/waf/caddy-global.caddy:/etc/caddy/g2-global/waf.caddy:ro
+      - ./deploy/lab-g2/waf/caddy-site.caddy:/etc/caddy/g2-site/waf.caddy:ro

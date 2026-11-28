@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -61,13 +62,17 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
         //  porque cada recarga renueva la sesion. Van al cupo general.
         boolean authPath = path.startsWith("/api/auth/")
                 && !path.equals("/api/auth/refresh") && !path.equals("/api/auth/logout");
-        String ip = clientes.de(request);
+        String ip = clientes.de(exchange);
         String key = (authPath ? "auth:" : "api:") + ip;
         Bucket bucket = buckets.get(key, k -> authPath ? authBucket() : globalBucket());
-        if (bucket.tryConsume(1)) {
+        var consumo = bucket.tryConsumeAndReturnRemaining(1);
+        if (consumo.isConsumed()) {
             return chain.filter(exchange);
         }
         exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+        // Retry-After usa segundos enteros. Redondear hacia arriba evita reintentar antes de la recarga.
+        long espera = Math.max(1, Math.ceilDiv(consumo.getNanosToWaitForRefill(), 1_000_000_000L));
+        exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, Long.toString(espera));
         org.slf4j.LoggerFactory.getLogger(getClass()).info("firewall domain={} rule=IP_RATE_LIMIT outcome=denied status=429",
                 authPath ? "AUTH" : path.startsWith("/api/payments/") ? "PAYMENTS" : path.startsWith("/api/v1/") || path.startsWith("/api/debts/") ? "DEBT" : "API");
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
