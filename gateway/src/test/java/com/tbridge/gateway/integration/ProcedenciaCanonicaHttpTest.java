@@ -1,6 +1,7 @@
 package com.tbridge.gateway.integration;
 
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
@@ -16,6 +17,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "server.forward-headers-strategy=none",
         "canonical.proxy.enabled=true",
+        "g2.reputation.observe=true",
+        "g2.reputation.fixture=2001:db8::5,JP,neutral;192.0.2.51,CL,match",
         "TRUSTED_PROXIES=127[.]0[.]0[.]1",
         "spring.cloud.gateway.server.webflux.forwarded.enabled=false",
         "spring.cloud.gateway.server.webflux.x-forwarded.enabled=false"
@@ -48,6 +51,7 @@ class ProcedenciaCanonicaHttpTest {
     }
 
     @Autowired private WebTestClient http;
+    @Autowired private MeterRegistry metricas;
 
     @Test
     void emiteElOrigenVerificadoDespuesDeLaLimpiezaDeSpringCloud() {
@@ -73,6 +77,18 @@ class ProcedenciaCanonicaHttpTest {
                 .exchange().expectStatus().isNoContent()
                 .expectHeader().valueEquals("X-Observed-X-Forwarded-Proto", "https")
                 .expectHeader().doesNotExist("X-Observed-X-Forwarded-For");
+    }
+
+    @Test
+    void comprimeIpv6YEmiteObservacionSinCambiarLaRespuesta() {
+        http.get().uri("/api/debts/1")
+                .header("Host", "portal.test:8443")
+                .header("X-Forwarded-For", "2001:0db8:0:0:0:0:0:5")
+                .header("X-Forwarded-Proto", "https")
+                .exchange().expectStatus().isNoContent()
+                .expectHeader().valueEquals("X-Observed-X-Forwarded-For", "2001:db8::5");
+        org.junit.jupiter.api.Assertions.assertEquals(1, metricas.get("g2.procedencia.observaciones")
+                .tags("motivo", "sin_coincidencia", "geo", "JP").counter().count());
     }
 
     @AfterAll
