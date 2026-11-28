@@ -3,10 +3,12 @@
     persist_config off
     skip_install_trust
     auto_https disable_redirects
+    import /etc/caddy/g2-global/*.caddy
 }
 
 https://localhost:8443 {
     tls internal
+    import /etc/caddy/g2-site/*.caddy
     # El cliente ve el puerto publicado por Docker, distinto del listener 8443.
     header Alt-Svc "h3=\":{$G2_TLS_PORT:18443}\"; ma=60"
     reverse_proxy {$G2_CADDY_UPSTREAM:portal:8080} {

@@ -1,0 +1,10 @@
+coraza_waf {
+    load_owasp_crs
+    directives `
+        Include @coraza.conf-recommended
+        Include @crs-setup.conf.example
+        Include @owasp_crs/*.conf
+        SecRuleEngine DetectionOnly
+        SecAuditEngine Off
+    `
+}
