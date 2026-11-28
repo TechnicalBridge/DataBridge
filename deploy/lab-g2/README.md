@@ -36,3 +36,11 @@ La referencia no instala reglas en el host. Verificar backend Docker, tratamient
 El helper `caddy-egress.sh` se aplica desde un contenedor efímero con sólo CAP_NET_ADMIN compartiendo el namespace de **Caddy del proyecto G2 verificado**. Requiere iptables e ip6tables. El runner debe establecer `G2_CADDY_UPSTREAM` en la IPv4 fija del listener Nginx con puerto 8080 y pasar esa misma IPv4 al helper. Contrastar el destino con la red `ingress` del proyecto y el listener efectivo. Instalar en un namespace nuevo antes de la carga y revalidar ambos saltos OUTPUT después de cada recreación de Caddy. Si falla cualquier familia, detener Caddy y marcar el ensayo incompleto.
 
 Este perfil usa la CA interna y un upstream numérico. Autoriza el TCP a ese destino, las respuestas de conexiones establecidas y el healthcheck TLS local. DNS externo y ACME quedan fuera del permiso. El perfil no se aplica a un Caddy con ACME habilitado. La política se valida en el namespace del laboratorio y requiere activación por el runner.
+
+## Perfiles optativos de cierre G2
+
+`compose.mtls.yml` autentica Caddy a Nginx en el listener interno. Utiliza certificados separados por rol, CA emisoras distintas y el SAN DNS `portal.g2.test`. `G2_MTLS_CADDY_DIR` contiene exclusivamente `portal-ca.crt`, `caddy.crt` y `caddy.key`. `G2_MTLS_PORTAL_DIR` contiene `caddy-ca.crt`, `portal.crt` y `portal.key`. Preparar las claves de laboratorio en montajes de sólo lectura, legibles sólo por el usuario del servicio cuando el backend de montaje lo permita. Mantener las claves emisoras fuera de ambos contenedores. El healthcheck de Nginx sigue en loopback.
+
+Bajo la política de egreso sin DNS, configurar `G2_CADDY_UPSTREAM` como `https://<IPv4-fija-Nginx>:8080` mediante el override efectivo del laboratorio. La comprobación TLS mantiene el SAN DNS configurado.
+
+`compose.admission-observe.yml` activa los límites en modo observación en el API del portal. Usa el origen resuelto por Nginx desde el peer Caddy. El perfil registra la configuración y ejerce el contador, pero mantiene admitidas las solicitudes que sobrepasan sus umbrales. Los valores son los del ensayo anterior y requieren ajuste para NAT y carga real antes de usarse con rechazo.

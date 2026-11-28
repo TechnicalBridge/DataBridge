@@ -121,6 +121,7 @@ server {
     #  (/swagger-ui.html, que carga sus archivos de /webjars) y las
     #  especificaciones que junta el gateway (/v3/api-docs).
     location ~ ^/(?:api(?:/|$)|v3/api-docs(?:/|\.yaml$|$)|swagger-ui(?:/|\.html$|$)|webjars(?:/|$)) {
+        include /etc/nginx/databridge-api/*.conf;
         proxy_pass http://gateway;
         #  Las dos lineas que hacen falta para que la conexion se reutilice:
         #  HTTP/1.1, y no pasarle al gateway el "Connection: close" que pueda
