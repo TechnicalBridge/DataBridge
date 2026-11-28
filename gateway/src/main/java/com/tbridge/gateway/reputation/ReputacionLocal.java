@@ -42,4 +42,3 @@ final class ReputacionLocal {
         return vence != null && ahora.isBefore(vence) ? Motivo.COINCIDENCIA : Motivo.SIN_COINCIDENCIA;
     }
 }
-

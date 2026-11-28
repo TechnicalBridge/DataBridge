@@ -64,4 +64,3 @@ if __name__ == "__main__":
                 print(f"{etiqueta}: {metodo} {ruta}")
         raise SystemExit(1)
     print(f"PASS: {len(mvc)} operaciones HTTP MVC coinciden con Gateway")
-

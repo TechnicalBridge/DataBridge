@@ -100,5 +100,3 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("nginx", type=lambda s: str(Path(s).resolve(strict=True)))
     print(json.dumps(comprobar(parser.parse_args().nginx)))
-
-

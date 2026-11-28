@@ -45,4 +45,3 @@ class ReputacionLocalTest {
         assertEquals(FUENTE_NO_VIGENTE, modelo.evaluar(origen));
     }
 }
-
