@@ -31,3 +31,8 @@ En Docker Desktop, añadir `-f deploy/lab-g2/compose.desktop.yml` al final. El b
 | Egress | Sólo redes internas y proveedores simulados. Objetivo pendiente para Caddy con Desktop. | Backend efectivo y conectividad de mocks sin salida externa |
 
 La referencia no instala reglas en el host. Verificar backend Docker, tratamiento de FORWARD, IPv4/IPv6 y conservación del acceso administrativo antes de cualquier aplicación futura autorizada.
+## Egreso Caddy acotado en el laboratorio
+
+El helper `caddy-egress.sh` se aplica desde un contenedor efímero con sólo CAP_NET_ADMIN compartiendo el namespace de **Caddy del proyecto G2 verificado**. Requiere iptables e ip6tables. El runner debe establecer `G2_CADDY_UPSTREAM` en la IPv4 fija del listener Nginx con puerto 8080 y pasar esa misma IPv4 al helper. Contrastar el destino con la red `ingress` del proyecto y el listener efectivo. Instalar en un namespace nuevo antes de la carga y revalidar ambos saltos OUTPUT después de cada recreación de Caddy. Si falla cualquier familia, detener Caddy y marcar el ensayo incompleto.
+
+Este perfil usa la CA interna y un upstream numérico. Autoriza el TCP a ese destino, las respuestas de conexiones establecidas y el healthcheck TLS local. DNS externo y ACME quedan fuera del permiso. El perfil no se aplica a un Caddy con ACME habilitado. La política se valida en el namespace del laboratorio y requiere activación por el runner.
