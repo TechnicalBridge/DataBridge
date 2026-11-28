@@ -47,7 +47,7 @@ services:
       TRUSTED_PROXIES: '172\.29\.240\.10'
       CORS_ORIGINS: https://localhost:${G2_TLS_PORT:-18443}
     networks:
-      front: {}
+      front: { ipv4_address: 172.29.240.11 }
       gateway_auth: { ipv4_address: 172.29.240.18 }
       gateway_debt: { ipv4_address: 172.29.240.26 }
       gateway_payments: {}
@@ -67,7 +67,7 @@ services:
         read_only: true
         bind: { create_host_path: false }
     networks:
-      gateway_auth: {}
+      gateway_auth: { ipv4_address: 172.29.240.19 }
       auth_db: {}
       auth_debt: {}
       auth_payments: {}
@@ -81,7 +81,7 @@ services:
       <<: *canonical
       CONTACT_TRUSTED_PROXIES: '172\.29\.240\.26'
     networks:
-      gateway_debt: {}
+      gateway_debt: { ipv4_address: 172.29.240.27 }
       debt_db: {}
       auth_debt: {}
       debt_payments: {}
