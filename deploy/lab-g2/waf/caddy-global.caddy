@@ -1,5 +1,5 @@
 order coraza_waf first
 # Los diagnósticos del motor pueden incluir contenido de la solicitud.
 log default {
-    exclude http.handlers.coraza_waf
+    exclude http.handlers.waf
 }
