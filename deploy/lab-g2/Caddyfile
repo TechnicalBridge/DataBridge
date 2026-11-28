@@ -7,6 +7,8 @@
 
 https://localhost:8443 {
     tls internal
+    # El cliente ve el puerto publicado por Docker, distinto del listener 8443.
+    header Alt-Svc "h3=\":{$G2_TLS_PORT:18443}\"; ma=60"
     reverse_proxy portal:8080 {
         header_up -Forwarded
         header_up -X-Forwarded-Prefix

@@ -7,6 +7,8 @@ x-canonical: &canonical
 services:
   caddy:
     image: caddy:2.11.6-alpine
+    environment:
+      G2_TLS_PORT: "${G2_TLS_PORT:-18443}"
     profiles: [app]
     ports:
       - "127.0.0.1:${G2_TLS_PORT:-18443}:8443"
