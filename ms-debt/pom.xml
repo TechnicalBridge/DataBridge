@@ -25,7 +25,7 @@
     <!-- Al programar: el perfil que lee el .env. Docker corre el jar, sin perfil. -->
     <spring-boot.run.profiles>dev</spring-boot.run.profiles>
     <!-- La rama 2.8 es la de Spring Boot 3.5; la 3.x ya es para Spring Boot 4. -->
-    <springdoc.version>2.10.0</springdoc.version>
+    <springdoc.version>2.10.1</springdoc.version>
   </properties>
 
   <dependencies>
@@ -84,7 +84,7 @@
     <dependency>
       <groupId>com.github.librepdf</groupId>
       <artifactId>openpdf</artifactId>
-      <version>2.4.0</version>
+      <version>2.4.1</version>
     </dependency>
     <!-- La planilla de la cartera en Excel: la plantilla y leer la que sube la empresa. -->
     <dependency>
