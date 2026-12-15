@@ -80,17 +80,17 @@ class ApiExceptionHandlerTest {
                 .build();
         estricto.perform(post("/validar").contentType(MediaType.APPLICATION_JSON).content("{\"rut\":\"1-9\",\"otro\":2}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("La peticion trae un campo que no existe: 'otro'"));
+                .andExpect(jsonPath("$.error").value("La petición trae un campo que no existe: 'otro'"));
     }
 
     @Test
     void un_parametro_con_otro_formato_o_ausente_es_400() throws Exception {
         mvc.perform(get("/parametro").param("id", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("El parametro 'id' no tiene el formato esperado"));
+                .andExpect(jsonPath("$.error").value("El parámetro 'id' no tiene el formato esperado"));
         mvc.perform(get("/parametro"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Falta el parametro 'id'"));
+                .andExpect(jsonPath("$.error").value("Falta el parámetro 'id'"));
     }
 
     @Test
