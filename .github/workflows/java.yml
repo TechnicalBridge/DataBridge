@@ -29,6 +29,11 @@ jobs:
     timeout-minutes: 20
     env:
       MODULO: ${{ inputs.modulo }}
+      MAVEN_OPTS: >-
+        -Daether.connector.http.retryHandler.count=5
+        -Daether.connector.http.retryHandler.requestSentEnabled=true
+        -Dmaven.wagon.http.retryHandler.count=5
+        -Dmaven.wagon.http.retryHandler.requestSentEnabled=true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -39,14 +44,35 @@ jobs:
         with:
           distribution: oracle
           java-version: '25'
+          #  Sin cache-dependency-path usa **/pom.xml, igual que CodeQL: los cinco
+          #  servicios comparten una sola cache y CodeQL la mantiene viva cada lunes.
           cache: maven
-          cache-dependency-path: ${{ inputs.modulo }}/pom.xml
 
       #  ms-debt y ms-payments guardan cada uno una copia del contrato del aviso
       #  de pago, y cada uno se prueba contra la suya: las dos tienen que ser iguales.
       - name: El contrato del aviso de pago, igual en los dos servicios
         if: inputs.modulo == 'ms-debt' || inputs.modulo == 'ms-payments'
         run: cmp ms-debt/src/test/resources/contratos/pago-confirmado.json ms-payments/src/test/resources/contratos/pago-confirmado.json
+
+      #  Resuelve el pom padre, las dependencias y los plugins antes de probar.
+      #  Si Maven Central responde con un fallo transitorio (#576), borra los
+      #  *.lastUpdated para que Maven no recuerde el fallo y vuelve a intentar.
+      - name: Dependencias de Maven
+        run: |
+          for intento in 1 2 3; do
+            if [ "$intento" -eq 1 ]; then
+              set --
+            else
+              set -- -U
+            fi
+            if timeout 180 mvn -B -ntp "$@" -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins; then
+              exit 0
+            fi
+            echo "::warning::Intento $intento de descarga de dependencias fallo; limpiando *.lastUpdated y reintentando..."
+            find "$HOME/.m2/repository" -name "*.lastUpdated" -delete 2>/dev/null || true
+            sleep $((intento * 5))
+          done
+          timeout 180 mvn -B -ntp -U -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins
 
       - name: MySQL aislado para la prueba concurrente de claves API
         if: inputs.modulo == 'ms-debt' && hashFiles('ms-debt/src/test/java/com/tbridge/debt/service/ApiKeyMySqlConcurrencyTest.java') != ''
