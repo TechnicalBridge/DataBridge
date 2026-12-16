@@ -65,14 +65,14 @@ jobs:
             else
               set -- -U
             fi
-            if mvn -B -q "$@" -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins; then
+            if timeout 180 mvn -B -ntp "$@" -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins; then
               exit 0
             fi
             echo "::warning::Intento $intento de descarga de dependencias fallo; limpiando *.lastUpdated y reintentando..."
             find "$HOME/.m2/repository" -name "*.lastUpdated" -delete 2>/dev/null || true
             sleep $((intento * 5))
           done
-          mvn -B -U -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins
+          timeout 180 mvn -B -ntp -U -f "$MODULO/pom.xml" dependency:resolve dependency:resolve-plugins
 
       - name: MySQL aislado para la prueba concurrente de claves API
         if: inputs.modulo == 'ms-debt' && hashFiles('ms-debt/src/test/java/com/tbridge/debt/service/ApiKeyMySqlConcurrencyTest.java') != ''
