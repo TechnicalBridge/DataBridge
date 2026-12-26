@@ -101,7 +101,7 @@ class CuposGatewaySecurityTest {
         for (int i = 0; i < 2; i++) {
             pedir("POST", "/api/auth/acceso", ip).expectStatus().isOk();
         }
-        pedir("POST", "/api/auth/acceso", ip).expectStatus().isEqualTo(429);
+        pedir("POST", "/api/auth/acceso", ip).expectStatus().isEqualTo(429).expectHeader().valueMatches("Retry-After", "[1-9][0-9]*");
 
         pedir("GET", "/api/debts/3", ip).expectStatus().isOk();
     }
@@ -113,7 +113,7 @@ class CuposGatewaySecurityTest {
         for (int i = 0; i < 3; i++) {
             pedir("POST", "/api/auth/refresh", ip).expectStatus().isOk();
         }
-        pedir("POST", "/api/auth/refresh", ip).expectStatus().isEqualTo(429);
+        pedir("POST", "/api/auth/refresh", ip).expectStatus().isEqualTo(429).expectHeader().valueMatches("Retry-After", "[1-9][0-9]*");
 
         pedir("POST", "/api/auth/acceso", ip).expectStatus().isOk();
     }

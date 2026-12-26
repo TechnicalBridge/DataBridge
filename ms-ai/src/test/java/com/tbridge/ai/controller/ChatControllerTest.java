@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Las dos rutas del asistente, con la forma de JSON que lee el portal. */
 @WebMvcTest({ChatController.class, SaludController.class})
-@org.springframework.context.annotation.Import({com.tbridge.ai.config.SecurityConfig.class, com.tbridge.ai.security.JwtTestConfig.class})
+@org.springframework.context.annotation.Import({com.tbridge.ai.config.SecurityConfig.class, com.tbridge.ai.config.JsonConstraintsConfig.class, com.tbridge.ai.security.JwtTestConfig.class})
 @org.springframework.test.context.ActiveProfiles("test")
 class ChatControllerTest {
     private final String bearer = "Bearer " + com.tbridge.ai.security.JwtTestTokens.token();
@@ -65,6 +65,18 @@ class ChatControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"message\":"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void rechaza_json_que_supera_la_profundidad_antes_de_llamar_al_asistente() throws Exception {
+        String json = "{\"message\":\"consulta sintética\",\"campoOpcional\":"
+                + "[".repeat(32) + "null" + "]".repeat(32) + "}";
+
+        mvc.perform(post("/api/ai/chat").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+        verifyNoInteractions(asistente);
     }
 
     @Test

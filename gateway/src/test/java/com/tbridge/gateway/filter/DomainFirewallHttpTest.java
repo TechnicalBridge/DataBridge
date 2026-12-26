@@ -39,7 +39,7 @@ class DomainFirewallHttpTest {
         for (int i=0; i<2;i++) http.post().uri("/api/auth/acceso").bodyValue("{}").exchange().expectStatus().isUnauthorized();
         http.post().uri("/api/auth/acceso").bodyValue("{}").exchange().expectStatus().isEqualTo(429);
         http.get().uri("/api/v1/cuenta").header("Authorization","Bearer "+key).header("X-Forwarded-For","192.0.2.1").exchange().expectStatus().isForbidden();
-        for (String path : new String[]{"/api/debts","/api/payments/webhooks/khipu","/api/auth/refresh"})
+        for (String path : new String[]{"/api/debts/3/repact","/api/payments/webhooks/khipu","/api/auth/refresh"})
             http.post().uri(path).header("Authorization","Bearer "+key).bodyValue("{}").exchange()
                     .expectStatus().isUnauthorized().expectHeader().valueEquals("X-Test-Authorization","Bearer "+key);
     }

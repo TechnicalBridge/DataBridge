@@ -1,0 +1,54 @@
+# Opcional para un motor cuyo pool automático de direcciones está agotado.
+networks:
+  gateway_payments:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.0/29
+  gateway_ai:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.8/29
+  auth_db:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.16/29
+  auth_debt:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.24/29
+  auth_payments:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.32/29
+  auth_ai:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.40/29
+  auth_mail:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.48/29
+  debt_db:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.56/29
+  debt_payments:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.64/29
+  debt_ai:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.72/29
+  debt_events:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.80/29
+  payments_db:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.88/29
+  payment_events:
+    ipam:
+      config:
+        - subnet: ${G2_AUX_PREFIX:-10.233.96}.96/29

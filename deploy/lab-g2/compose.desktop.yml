@@ -1,0 +1,13 @@
+# Exclusivo para Docker Desktop. El tramo a Nginx permanece en ingress.
+services:
+  caddy:
+    networks:
+      desktop_ingress:
+        gw_priority: 1
+
+networks:
+  desktop_ingress:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${G2_DESKTOP_INGRESS_SUBNET:-10.233.95.8/29}

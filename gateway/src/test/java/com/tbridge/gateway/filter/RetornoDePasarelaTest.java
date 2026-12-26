@@ -44,4 +44,12 @@ class RetornoDePasarelaTest {
 
         assertEquals("https://otra-pagina.example", e.getRequest().getHeaders().getFirst(HttpHeaders.ORIGIN));
     }
+
+    @Test
+    void una_ruta_vecina_conserva_el_origin_aunque_sea_de_transbank() {
+        var e = pasar(MockServerHttpRequest.post(RetornoDePasarela.RUTA + "/otra")
+                .header(HttpHeaders.ORIGIN, "https://webpay3gint.transbank.cl").build());
+
+        assertEquals("https://webpay3gint.transbank.cl", e.getRequest().getHeaders().getFirst(HttpHeaders.ORIGIN));
+    }
 }

@@ -1,0 +1,5 @@
+transport http {
+    tls_server_name portal.g2.test
+    tls_trust_pool file /run/g2-mtls/portal-ca.crt
+    tls_client_auth /run/g2-mtls/caddy.crt /run/g2-mtls/caddy.key
+}

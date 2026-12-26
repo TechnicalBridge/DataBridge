@@ -1,0 +1,6 @@
+# Observación local. Debe combinarse con la procedencia canónica del laboratorio.
+services:
+  portal:
+    volumes:
+      - ./deploy/lab-g2/admission/nginx-http.conf:/etc/nginx/conf.d/01-admision-g2.conf:ro
+      - ./deploy/lab-g2/admission/nginx-api-observe.conf:/etc/nginx/databridge-api/observar.conf:ro

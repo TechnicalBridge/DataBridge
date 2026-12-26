@@ -1,0 +1,22 @@
+# Opt-in en G2. Montajes separados por rol, con CA emisoras distintas.
+services:
+  caddy:
+    environment:
+      G2_CADDY_UPSTREAM: https://portal:8080
+    volumes:
+      - ./deploy/lab-g2/mtls/caddy-transport.caddy:/etc/caddy/g2-upstream/mtls.caddy:ro
+      - type: bind
+        source: ${G2_MTLS_CADDY_DIR:?Falta el directorio TLS de Caddy}
+        target: /run/g2-mtls
+        read_only: true
+        bind: { create_host_path: false }
+  portal:
+    environment:
+      PORTAL_LISTEN: "172.29.240.3:8080 ssl"
+    volumes:
+      - ./deploy/lab-g2/mtls/nginx-server.conf:/etc/nginx/databridge-server/mtls.conf:ro
+      - type: bind
+        source: ${G2_MTLS_PORTAL_DIR:?Falta el directorio TLS de Nginx}
+        target: /run/g2-mtls
+        read_only: true
+        bind: { create_host_path: false }
